@@ -10,6 +10,7 @@
 //   - price_num : the budget pre-filter is a range on the nightly price (range second)
 require('dotenv').config();
 const { MongoClient } = require('mongodb');
+const { rateExpr, currencyExpr } = require('../rates');
 
 (async () => {
   const TEAM = process.env.TEAM;
@@ -33,9 +34,17 @@ const { MongoClient } = require('mongodb');
           suburb: '$address.suburb',
           image: '$images.picture_url',
           rating: '$review_scores.review_scores_rating',
-          price_num: { $toDouble: '$price' },
-          cleaning_fee_num: { $ifNull: [{ $toDouble: '$cleaning_fee' }, 0] },
+          price_local: { $toDouble: '$price' },
+          cleaning_fee_local: { $ifNull: [{ $toDouble: '$cleaning_fee' }, 0] },
           min_nights: { $convert: { input: '$minimum_nights', to: 'int', onError: 1, onNull: 1 } }
+        }
+      },
+      // Prices are in local currency (HKD, BRL, ...): convert to USD so budgets compare fairly.
+      { $addFields: { currency: currencyExpr('$market'), usd_rate: rateExpr('$market') } },
+      {
+        $addFields: {
+          price_num: { $round: [{ $multiply: ['$price_local', '$usd_rate'] }, 2] },
+          cleaning_fee_num: { $round: [{ $multiply: ['$cleaning_fee_local', '$usd_rate'] }, 2] }
         }
       },
       { $out: { db: APP_DB, coll: COPY } }
@@ -52,7 +61,7 @@ const { MongoClient } = require('mongodb');
     await copy.createIndex({ market: 1, price_num: 1 }, { name: 'market_price' });
     const after = (await copy.find(filter).explain('executionStats')).executionStats;
 
-    console.log('\nSearch: Porto, nightly price <= 100');
+    console.log('\nSearch: Porto, nightly price <= $100');
     console.log(`  without index: examined ${before.totalDocsExamined} documents to return ${before.nReturned}`);
     console.log(`  with index:    examined ${after.totalDocsExamined} documents (${after.totalKeysExamined} index keys) to return ${after.nReturned}`);
     console.log('\nDone. Restart the app (npm start); the search now reads the indexed copy.');
