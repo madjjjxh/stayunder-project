@@ -38,6 +38,11 @@ async function search(e) {
   }
 }
 
+function inActiveTrip(id) {
+  const t = trips.find(x => x._id === activeTripId);
+  return !!t && t.items.some(i => i.listing_id === id);
+}
+
 function card(l) {
   return `
   <article class="card">
@@ -46,9 +51,11 @@ function card(l) {
       <h3>${esc(l.name)}</h3>
       <p class="where">${esc(l.suburbName || '')}${l.suburbName ? ', ' : ''}${esc(l.marketName || '')} · ${esc(l.property_type || '')} · sleeps ${esc(l.accommodates)}</p>
       <p class="total"><strong>${money(l.totalCost)}</strong> total <span>${money(l.perPersonNight)} per person per night</span></p>
-      <p class="breakdown">${money(l.price)}/night${l.cleaningFee ? ' + ' + money(l.cleaningFee) + ' cleaning' : ''}</p>
+      <p class="breakdown">${money(l.price)}/night${l.cleaningFee ? ' + ' + money(l.cleaningFee) + ' cleaning' : ''}${l.currency && l.currency !== 'USD' ? ` <span class="local">(listed as ${Math.round(l.priceLocal).toLocaleString()} ${esc(l.currency)}/night)</span>` : ''}</p>
       <p class="rating">${l.rating ? '★ ' + l.rating + '/100' : 'No rating'} · ${l.number_of_reviews} reviews · min ${l.minNights} night${l.minNights > 1 ? 's' : ''}</p>
-      <button class="add" data-id="${esc(l._id)}">+ Add to trip</button>
+      ${inActiveTrip(l._id)
+        ? `<button class="add" data-id="${esc(l._id)}" disabled>✓ In trip</button>`
+        : `<button class="add" data-id="${esc(l._id)}">+ Add to trip</button>`}
     </div>
   </article>`;
 }
@@ -120,7 +127,7 @@ function renderTrips() {
     <button class="deltrip">Delete this trip</button>`;
 }
 
-$('tripsel').addEventListener('change', e => { activeTripId = e.target.value; renderTrips(); });
+$('tripsel').addEventListener('change', e => { activeTripId = e.target.value; renderTrips(); search(); });
 
 $('newtrip').addEventListener('submit', async e => {
   e.preventDefault();
@@ -162,5 +169,6 @@ $('tripview').addEventListener('click', async e => {
     $('cities').innerHTML = cities.map(c => `<option value="${esc(c)}">`).join('');
   } catch (_) { /* the search still works without the city list */ }
   $('search').addEventListener('submit', search);
-  await Promise.all([search(), loadTrips()]);
+  await loadTrips();   // trips first, so cards already in the trip show "In trip"
+  await search();
 })();
