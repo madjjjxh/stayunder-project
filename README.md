@@ -10,6 +10,7 @@
   1. *Cheap* means the **whole stay** fits the budget: `price × nights + cleaning_fee ≤ budget`.
   2. *Reliable* means a review score of **90+** from **at least 10 reviews**.
   3. *Bookable* means the listing's **minimum nights ≤ your nights**, and it sleeps everyone.
+- **All money is in US dollars.** The listings store prices in each city's local currency (HKD, BRL, TRY, AUD, CAD, EUR), so StayUnder converts them with approximate fixed rates (see `rates.js`) before comparing to your budget. Each card also shows the listed local price.
 - **Feature 1, total-cost search:** budget, nights and guests; sort by cheapest total, best value (rating per dollar per person per night) or best rated. All filtering and math run in one MongoDB aggregation.
 - **Feature 2, trip budget list (saves to the database):** create trips, add places, see planned spend, money left and cost per person. Trips live in `team01_trips` (one document per trip, places embedded) and stay after reload. Adding the same place twice is refused by a single atomic update.
 - **Database challenge, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page runs the same search with and without the index and shows documents examined.

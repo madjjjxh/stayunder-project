@@ -4,6 +4,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const { MongoClient, ObjectId } = require('mongodb');
+const { rateExpr, currencyExpr, rateFor } = require('./rates');
 
 const app = express();
 app.use(express.json());
@@ -65,8 +66,12 @@ function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort
   pipeline.push(
     {
       $addFields: {
-        p: copy ? '$price_num' : { $toDouble: '$price' },
-        fee: copy ? '$cleaning_fee_num' : { $ifNull: [{ $toDouble: '$cleaning_fee' }, 0] },
+        // All money in USD (sample_airbnb stores each city's local currency; see rates.js).
+        p: copy ? '$price_num' : { $multiply: [{ $toDouble: '$price' }, rateExpr('$address.market')] },
+        fee: copy ? '$cleaning_fee_num'
+          : { $multiply: [{ $ifNull: [{ $toDouble: '$cleaning_fee' }, 0] }, rateExpr('$address.market')] },
+        currency: copy ? '$currency' : currencyExpr('$address.market'),
+        priceLocal: copy ? '$price_local' : { $toDouble: '$price' },
         rating: copy ? '$rating' : '$review_scores.review_scores_rating',
         minNights: copy ? '$min_nights' : { $convert: { input: '$minimum_nights', to: 'int', onError: 1, onNull: 1 } },
         image: copy ? '$image' : '$images.picture_url',
@@ -109,7 +114,7 @@ function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort
     $project: {
       name: 1, image: 1, marketName: 1, suburbName: 1, property_type: 1, accommodates: 1,
       number_of_reviews: 1, rating: 1, minNights: 1,
-      price: '$p', cleaningFee: '$fee',
+      price: { $round: ['$p', 2] }, cleaningFee: { $round: ['$fee', 2] }, currency: 1, priceLocal: 1,
       totalCost: { $round: ['$totalCost', 2] },
       perPersonNight: { $round: ['$perPersonNight', 2] },
       value: { $round: ['$value', 2] }
@@ -254,8 +259,9 @@ app.post('/api/trips/:id/items', async (req, res) => {
       { projection: { name: 1, price: 1, cleaning_fee: 1, 'images.picture_url': 1, 'address.market': 1, 'address.suburb': 1 } }
     );
     if (!l) return res.status(404).json({ error: 'Listing not found' });
-    const price = Number(l.price?.toString() || 0);
-    const fee = Number(l.cleaning_fee?.toString() || 0);
+    const rate = rateFor(l.address?.market);             // local currency -> USD
+    const price = Math.round(Number(l.price?.toString() || 0) * rate * 100) / 100;
+    const fee = Math.round(Number(l.cleaning_fee?.toString() || 0) * rate * 100) / 100;
     const item = {
       listing_id: l._id,
       name: l.name,
