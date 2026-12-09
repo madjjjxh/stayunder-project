@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StayUnder: group dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>StayUnder</h1>
+      <p>Group planning, with the whole stay and each share in view.</p>
+    </div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="search.html">Search</a>
+      <a href="dashboard.html" class="active">Group dashboard</a>
+      <a href="stats.html">Why it's fast</a>
+    </nav>
+  </header>
+
+  <main class="dashboard" id="dashboard" aria-busy="true">
+    <section class="dashboard-hero">
+      <div class="dashboard-intro">
+        <p class="eyebrow">THE TEAM SHORTLIST</p>
+        <h2>Make the next group decision with the numbers in view.</h2>
+        <p id="dashboard-summary">Loading your saved options…</p>
+        <div class="dashboard-rollup" aria-label="Shortlist overview">
+          <div><strong id="metric-stays">—</strong><span>saved options</span></div>
+          <div><strong id="metric-groups">—</strong><span>group plans</span></div>
+          <div><strong id="metric-total">—</strong><span>average stay total</span></div>
+          <div><strong id="metric-share">—</strong><span>average share per traveler</span></div>
+        </div>
+      </div>
+      <div class="dashboard-actions">
+        <p id="dashboard-status" role="status" aria-live="polite">Loading saved trip data…</p>
+        <button id="refresh-dashboard" class="refresh-button" type="button" aria-label="Refresh dashboard">
+          <span class="icon-pair" aria-hidden="true">
+            <svg class="refresh-icon" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
+            <svg class="success-icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+          </span>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="dashboard-grid" id="dashboard-grid">
+      <section class="dashboard-panel" data-title="Group shortlist">
+        <header class="panel-heading">
+          <div><p class="eyebrow">WHAT THE GROUP IS CONSIDERING</p><h3>Shortlist mix</h3></div>
+          <button class="focus-toggle" type="button" aria-label="Expand Group shortlist" aria-pressed="false">
+            <span class="focus-icon" aria-hidden="true">
+              <svg class="expand-icon" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+              <svg class="collapse-icon" viewBox="0 0 24 24"><path d="M8 4v4H4m12-4v4h4M4 16h4v4m12-4h-4v4"/></svg>
+            </span>
+            <span>Focus</span>
+          </button>
+        </header>
+        <div class="insight-columns">
+          <section aria-labelledby="destination-heading">
+            <h4 id="destination-heading">Where your group is looking</h4>
+            <div class="chart-viewport"><div id="destination-chart"></div></div>
+          </section>
+          <section aria-labelledby="roomtype-heading">
+            <h4 id="roomtype-heading">Room types saved</h4>
+            <div class="chart-viewport"><div id="roomtype-chart"></div></div>
+          </section>
+        </div>
+        <p class="panel-note">Each row shows saved option count and average full-stay cost, so you can compare real shortlist choices.</p>
+      </section>
+
+      <section class="dashboard-panel recent-panel" data-title="Plan budget checks">
+        <header class="panel-heading">
+          <div><p class="eyebrow">COMPARE OPTIONS TO YOUR LIMIT</p><h3>Plan budget checks</h3></div>
+          <button class="focus-toggle" type="button" aria-label="Expand Plan budget checks" aria-pressed="false">
+            <span class="focus-icon" aria-hidden="true">
+              <svg class="expand-icon" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+              <svg class="collapse-icon" viewBox="0 0 24 24"><path d="M8 4v4H4m12-4v4h4M4 16h4v4m12-4h-4v4"/></svg>
+            </span>
+            <span>Focus</span>
+          </button>
+        </header>
+        <p class="panel-lead">For each plan, the average saved option is compared with the whole-trip budget.</p>
+        <div id="recent-trips"></div>
+      </section>
+    </div>
+    <p class="aggregation-note">Team-wide figures are calculated from the saved-trip collection in MongoDB.</p>
+  </main>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

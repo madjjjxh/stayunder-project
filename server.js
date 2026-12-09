@@ -15,11 +15,12 @@ const APP_DB = process.env.APP_DB || 'info430_apps';
 const LISTINGS_COPY = `${TEAM}_listings`; // our own copy of the listings, made by `npm run setup`
 const TRIPS = `${TEAM}_trips`;            // saved trips (feature 2)
 
-// Our three "budget traveler" rules, in one place so the page and the README agree.
+// Search reliability threshold, shared by the page and the API.
 const RULES = {
   minRating: 90,   // "reliable": review score at least 90 / 100 ...
   minReviews: 10   // ... from at least 10 reviews
 };
+const ROOM_TYPES = ['Entire home/apt', 'Private room', 'Shared room'];
 
 let client, airbnb, appDb;
 
@@ -45,15 +46,16 @@ const num = (v, def, min, max) => {
 };
 const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// ---------- Search (base app + feature 1: total-cost search) ----------
+// ---------- Search (group planner: room types and total-cost comparisons) ----------
 // Builds an aggregation pipeline. All filtering and the cost math run inside MongoDB.
-function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort, copy }) {
+function searchPipeline({ city, area, roomType, nights, guests, budget, reliableOnly, sort, copy }) {
   const match = {};
   // On our copy, "market" is a top-level field with an index; on the original it is address.market.
   const marketField = copy ? 'market' : 'address.market';
   if (city) match[marketField] = city;                      // exact city (uses the index on the copy)
   if (area) match[copy ? 'suburb' : 'address.suburb'] = { $regex: escapeRegex(area), $options: 'i' };
   if (guests) match.accommodates = { $gte: guests };
+  if (ROOM_TYPES.includes(roomType)) match.room_type = roomType;
   if (copy && budget && nights) {
     // Cheap pre-filter on the nightly price so the index can do the work:
     // if price * nights alone is over budget, the stay can never fit.
@@ -73,6 +75,7 @@ function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort
         currency: copy ? '$currency' : currencyExpr('$address.market'),
         priceLocal: copy ? '$price_local' : { $toDouble: '$price' },
         rating: copy ? '$rating' : '$review_scores.review_scores_rating',
+        roomType: '$room_type',
         minNights: copy ? '$min_nights' : { $convert: { input: '$minimum_nights', to: 'int', onError: 1, onNull: 1 } },
         image: copy ? '$image' : '$images.picture_url',
         marketName: copy ? '$market' : '$address.market',
@@ -82,6 +85,7 @@ function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort
     { $addFields: { totalCost: { $add: [{ $multiply: ['$p', nights] }, '$fee'] } } },
     {
       $addFields: {
+        perPersonStay: { $divide: ['$totalCost', guests || 1] },
         perPersonNight: { $divide: ['$totalCost', { $multiply: [nights, guests || 1] }] }
       }
     },
@@ -112,10 +116,11 @@ function searchPipeline({ city, area, nights, guests, budget, reliableOnly, sort
   pipeline.push({ $sort: sorts[sort] || sorts.total }, { $limit: 30 });
   pipeline.push({
     $project: {
-      name: 1, image: 1, marketName: 1, suburbName: 1, property_type: 1, accommodates: 1,
+      name: 1, image: 1, marketName: 1, suburbName: 1, property_type: 1, roomType: 1, accommodates: 1,
       number_of_reviews: 1, rating: 1, minNights: 1,
       price: { $round: ['$p', 2] }, cleaningFee: { $round: ['$fee', 2] }, currency: 1, priceLocal: 1,
       totalCost: { $round: ['$totalCost', 2] },
+      perPersonStay: { $round: ['$perPersonStay', 2] },
       perPersonNight: { $round: ['$perPersonNight', 2] },
       value: { $round: ['$value', 2] }
     }
@@ -127,6 +132,7 @@ function readSearchParams(q) {
   return {
     city: (q.city || '').trim(),
     area: (q.area || '').trim(),
+    roomType: ROOM_TYPES.includes(q.roomType) ? q.roomType : '',
     nights: num(q.nights, 3, 1, 60),
     guests: num(q.guests, 1, 1, 16),
     budget: q.budget ? num(q.budget, 0, 0, 1e6) : 0,
@@ -174,6 +180,16 @@ app.get('/api/cities', async (req, res) => {
   }
 });
 
+app.get('/api/room-types', async (req, res) => {
+  try {
+    const { coll } = await listingsSource();
+    const roomTypes = (await coll.distinct('room_type')).filter(type => ROOM_TYPES.includes(type)).sort();
+    res.json(roomTypes);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ---------- Database challenge: fast search ----------
 // Runs the same search twice with explain('executionStats'):
 //  - "without index": forced collection scan ({ $natural: 1 }), what happened before we added the index
@@ -211,11 +227,131 @@ app.get('/api/explain', async (req, res) => {
   }
 });
 
-// ---------- Feature 2: trip budget list (saves to the database) ----------
+// ---------- Saved group-trip shortlist ----------
 // One document per trip, with the chosen listings embedded in it:
 // { name, budget, nights, guests, items: [{ listing_id, name, totalCost, ... }], created_at }
 const trips = () => appDb.collection(TRIPS);
 const asId = s => (ObjectId.isValid(s) ? new ObjectId(s) : null);
+
+app.get('/api/dashboard', async (_req, res) => {
+  try {
+    const [data] = await trips().aggregate([
+      {
+        $facet: {
+          overview: [
+            {
+              $group: {
+                _id: null,
+                groups: { $sum: 1 },
+                travelers: {
+                  $sum: { $max: [1, { $convert: { input: '$guests', to: 'int', onError: 1, onNull: 1 } }] }
+                }
+              }
+            },
+            { $project: { _id: 0, groups: 1, travelers: 1 } }
+          ],
+          savedStays: [
+            { $unwind: '$items' },
+            {
+              $addFields: {
+                stayCost: { $ifNull: ['$items.totalCost', 0] },
+                guestCount: { $max: [1, { $convert: { input: '$guests', to: 'int', onError: 1, onNull: 1 } }] }
+              }
+            },
+            {
+              $group: {
+                _id: null,
+                count: { $sum: 1 },
+                averageTotal: { $avg: '$stayCost' },
+                averagePerPerson: { $avg: { $divide: ['$stayCost', '$guestCount'] } }
+              }
+            },
+            {
+              $project: {
+                _id: 0, count: 1,
+                averageTotal: { $round: ['$averageTotal', 2] },
+                averagePerPerson: { $round: ['$averagePerPerson', 2] }
+              }
+            }
+          ],
+          destinations: [
+            { $unwind: '$items' },
+            {
+              $group: {
+                _id: { $ifNull: ['$items.city', 'Unspecified'] },
+                count: { $sum: 1 },
+                averageTotal: { $avg: { $ifNull: ['$items.totalCost', 0] } }
+              }
+            },
+            { $sort: { count: -1, averageTotal: 1, _id: 1 } },
+            { $limit: 6 },
+            {
+              $project: {
+                _id: 0, city: '$_id', count: 1,
+                averageTotal: { $round: ['$averageTotal', 2] }
+              }
+            }
+          ],
+          roomTypes: [
+            { $unwind: '$items' },
+            {
+              $group: {
+                _id: { $ifNull: ['$items.roomType', 'Not recorded'] },
+                count: { $sum: 1 },
+                averageTotal: { $avg: { $ifNull: ['$items.totalCost', 0] } }
+              }
+            },
+            { $sort: { count: -1, _id: 1 } },
+            {
+              $project: {
+                _id: 0, roomType: '$_id', count: 1,
+                averageTotal: { $round: ['$averageTotal', 2] }
+              }
+            }
+          ],
+          recentTrips: [
+            { $unwind: { path: '$items', preserveNullAndEmptyArrays: true } },
+            {
+              $group: {
+                _id: '$_id',
+                name: { $first: '$name' },
+                guests: {
+                  $first: { $max: [1, { $convert: { input: '$guests', to: 'int', onError: 1, onNull: 1 } }] }
+                },
+                nights: { $first: '$nights' },
+                budget: { $first: { $ifNull: ['$budget', 0] } },
+                createdAt: { $first: '$created_at' },
+                stayCount: { $sum: { $cond: [{ $ne: ['$items', null] }, 1, 0] } },
+                averageTotal: { $avg: { $ifNull: ['$items.totalCost', null] } }
+              }
+            },
+            { $sort: { createdAt: -1, _id: 1 } },
+            { $limit: 6 },
+            {
+              $project: {
+                _id: 0, name: 1, guests: 1, nights: 1, budget: 1, stayCount: 1, createdAt: 1,
+                averageTotal: { $round: [{ $ifNull: ['$averageTotal', 0] }, 2] },
+                averagePerPerson: {
+                  $round: [{ $divide: [{ $ifNull: ['$averageTotal', 0] }, '$guests'] }, 2]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]).toArray();
+    res.json({
+      overview: data?.overview[0] || { groups: 0, travelers: 0 },
+      savedStays: data?.savedStays[0] || { count: 0, averageTotal: 0, averagePerPerson: 0 },
+      destinations: data?.destinations || [],
+      roomTypes: data?.roomTypes || [],
+      recentTrips: data?.recentTrips || []
+    });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: 'Dashboard aggregation failed: ' + err.message });
+  }
+});
 
 app.get('/api/trips', async (req, res) => {
   try {
@@ -256,7 +392,7 @@ app.post('/api/trips/:id/items', async (req, res) => {
     const listingId = String(req.body.listing_id || '');
     const l = await airbnb.collection('listingsAndReviews').findOne(
       { _id: listingId },
-      { projection: { name: 1, price: 1, cleaning_fee: 1, 'images.picture_url': 1, 'address.market': 1, 'address.suburb': 1 } }
+      { projection: { name: 1, price: 1, cleaning_fee: 1, room_type: 1, 'images.picture_url': 1, 'address.market': 1, 'address.suburb': 1 } }
     );
     if (!l) return res.status(404).json({ error: 'Listing not found' });
     const rate = rateFor(l.address?.market);             // local currency -> USD
@@ -268,6 +404,7 @@ app.post('/api/trips/:id/items', async (req, res) => {
       image: l.images?.picture_url,
       city: l.address?.market,
       area: l.address?.suburb,
+      roomType: l.room_type,
       price,
       cleaningFee: fee,
       totalCost: Math.round((price * trip.nights + fee) * 100) / 100,

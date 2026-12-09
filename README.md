@@ -1,19 +1,20 @@
 # StayUnder
 
-**Find the cheapest stay by total trip cost, not nightly price.** Search 5,555 real Airbnb listings by city or neighborhood, tell StayUnder how many nights and how many people, and it ranks places by what the whole trip costs (nightly price × nights + cleaning fee), per person. Save the best ones to a trip and watch your budget.
+**Plan a group stay by its full price and each traveler's share.** Search 5,555 real Airbnb listings with destination suggestions from supported listing markets, then narrow by room type, budget, reliability, or sort order before comparing total prices and the equal split per person.
 
 ![StayUnder: Hong Kong, 5 nights, 2 guests, $500 budget, sorted by best value](screenshot.jpg)
 
 - **Video:** _link added after recording_
-- **User:** a budget traveler (students, backpackers, friends splitting a place)
-- **Our three rules for that user**
-  1. *Cheap* means the **whole stay** fits the budget: `price × nights + cleaning_fee ≤ budget`.
-  2. *Reliable* means a review score of **90+** from **at least 10 reviews**.
-  3. *Bookable* means the listing's **minimum nights ≤ your nights**, and it sleeps everyone.
+- **User:** a group planning a trip together.
+- **Our three rules for that group**
+  1. Compare the **whole-stay total**: `nightly price × nights + cleaning fee`.
+  2. Show the **room type** (entire place, private room, or shared room) before saving a stay.
+  3. Show the total and **equal per-person share** using the group's traveler count.
 - **All money is in US dollars.** The listings store prices in each city's local currency (HKD, BRL, TRY, AUD, CAD, EUR), so StayUnder converts them with approximate fixed rates (see `rates.js`) before comparing to your budget. Each card also shows the listed local price.
-- **Feature 1, total-cost search:** budget, nights and guests; sort by cheapest total, best value (rating per dollar per person per night) or best rated. All filtering and math run in one MongoDB aggregation.
-- **Feature 2, trip budget list (saves to the database):** create trips, add places, see planned spend, money left and cost per person. Trips live in `team01_trips` (one document per trip, places embedded) and stay after reload. Adding the same place twice is refused by a single atomic update.
-- **Database challenge, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page runs the same search with and without the index and shows documents examined (Porto: 5,555 → 466, same 455 results).
+- **Feature 1, room designation and cost split:** filter and label listings by their Airbnb room type; show each stay's total and equal share per traveler.
+- **Feature 2, saved group shortlist:** create trips and save room types and stay totals in `team01_trips` (one document per trip, stays embedded). The trip workspace separates Plan details from the Shortlist tab, which updates as options are added or removed.
+- **Database challenge, dashboard:** `dashboard.html` calls `/api/dashboard`, a MongoDB `$facet` aggregation over saved trips. It compares destination and room-type choices, average stay and per-person costs, and each plan's average option against its group budget.
+- **Additional, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page still compares documents examined with and without that index.
 
 ![Why it's fast: 5,555 documents examined without the index, 466 with it](docs/why-its-fast.jpg)
 - **Built with:** an AI coding agent, Node + Express, MongoDB Atlas. Every prompt is in [PROMPTS.md](PROMPTS.md).
@@ -22,10 +23,10 @@
 1. Copy `.env.example` to `.env`, add the class password, set `TEAM=team01`.
 2. `npm install`, then `npm run check` (should list `listingsAndReviews: 5555 documents`).
 3. `npm run setup` once: copies the listings into `team01_listings` and creates the index (prints documents examined before and after).
-4. `npm start` and open the link it prints.
+4. `npm start` and open the link it prints. The home dashboard links to stay search and the saved-group dashboard.
 
 ## Check a number by hand
-Pick any card. Total = nightly price × nights + cleaning fee (both shown on the card). Per person per night = total ÷ (nights × guests).
+Pick any card. Total = nightly price × nights + cleaning fee. Equal per-person share = total ÷ travelers.
 
 ---
 

@@ -3,57 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StayUnder</title>
+  <meta name="theme-color" content="#0C0C0E">
+  <title>StayUnder: plan a group stay</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="top">
-    <div class="brand">
-      <h1>StayUnder</h1>
-      <p>Cheapest stay by <strong>total trip cost</strong>, not nightly price.</p>
-    </div>
-    <nav><a href="index.html" class="active">Search</a><a href="stats.html">Why it's fast</a></nav>
+<body class="home-page">
+  <header class="home-header">
+    <a class="home-brand" href="index.html" aria-label="StayUnder home">StayUnder<span>.</span></a>
+    <p>GROUP TRAVEL, MADE CLEAR</p>
   </header>
 
-  <form id="search" class="search" autocomplete="off">
-    <label class="grow">City or neighborhood
-      <input id="city" name="city" list="cities" placeholder="Porto, Barcelona, Kowloon…" value="Porto">
-      <datalist id="cities"></datalist>
-    </label>
-    <label>Nights <input id="nights" name="nights" type="number" min="1" max="60" value="3"></label>
-    <label>Guests <input id="guests" name="guests" type="number" min="1" max="16" value="2"></label>
-    <label>Total budget ($) <input id="budget" name="budget" type="number" min="0" step="10" placeholder="any"></label>
-    <label>Sort by
-      <select id="sort" name="sort">
-        <option value="total">Cheapest total</option>
-        <option value="value">Best value</option>
-        <option value="rating">Best rated</option>
-      </select>
-    </label>
-    <label class="check"><input id="reliable" type="checkbox" checked> Reliable only<span class="hint" id="rulehint"></span></label>
-    <button type="submit">Search</button>
-  </form>
+  <main class="home-main">
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-intro">
+        <p class="home-eyebrow">THE GROUP STAY PLANNER</p>
+        <h1 id="home-title">One place.<br>Whole group.<br><span>Clear costs.</span></h1>
+        <p class="home-description">Find a stay everyone can agree on. Compare the full price, choose the right room, and see each person’s share.</p>
 
-  <main class="layout">
-    <section>
-      <p id="status" class="status"></p>
-      <div id="results" class="cards"></div>
+        <div class="home-actions" aria-label="Choose where to start">
+          <a class="home-action home-action-primary" href="search.html">
+            <span class="home-action-label">START PLANNING</span>
+            <strong>Find a stay</strong>
+            <span class="home-action-foot">
+              <span class="home-action-detail">Search stays and build a shared shortlist.</span>
+              <svg class="home-action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </span>
+          </a>
+          <a class="home-action home-action-secondary" href="dashboard.html">
+            <span class="home-action-label">SEE THE BIG PICTURE</span>
+            <strong>Open the dashboard</strong>
+            <span class="home-action-foot">
+              <span class="home-action-detail">Review saved plans, room types, and cost splits.</span>
+              <svg class="home-action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <aside class="home-showcase" aria-label="Sample group trip cost split">
+        <div class="showcase-heading">
+          <span>STAYUNDER / SAMPLE PLAN</span>
+          <span class="showcase-marker" aria-hidden="true"></span>
+        </div>
+        <div class="showcase-destination">
+          <p>ONE GROUP, ONE PLAN</p>
+          <h2>Porto</h2>
+          <span>5 nights <span aria-hidden="true">/</span> 4 travelers</span>
+        </div>
+        <div class="showcase-costs">
+          <div><span>Whole stay</span><strong>$1,248</strong></div>
+          <div class="showcase-share"><span>Per person</span><strong>$312</strong></div>
+        </div>
+        <div class="showcase-rooms">
+          <span>ROOM OPTIONS</span>
+          <div><span>Entire place</span><span>Private room</span></div>
+        </div>
+        <p class="showcase-note">Illustrative split for four travelers</p>
+      </aside>
     </section>
 
-    <aside class="trip">
-      <h2>My trips</h2>
-      <form id="newtrip" class="newtrip">
-        <input id="tripname" placeholder="Trip name, e.g. Porto spring break" maxlength="80">
-        <input id="tripbudget" type="number" min="0" step="10" placeholder="Budget $">
-        <button type="submit">New trip</button>
-      </form>
-      <label class="tripselect">Adding to
-        <select id="tripsel"></select>
-      </label>
-      <div id="tripview"></div>
-    </aside>
+    <section class="home-principles" aria-label="How StayUnder helps">
+      <div><span>01</span><strong>Compare total prices</strong></div>
+      <div><span>02</span><strong>Pick the right room</strong></div>
+      <div><span>03</span><strong>Split costs clearly</strong></div>
+    </section>
   </main>
 
-  <script src="app.js"></script>
+  <footer class="home-footer">
+    <span>STAYUNDER</span>
+    <span>Better stays start with a clear plan.</span>
+  </footer>
 </body>
 </html>

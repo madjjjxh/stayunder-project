@@ -28,6 +28,7 @@ const { rateExpr, currencyExpr } = require('../rates');
           _id: 1,
           name: 1,
           property_type: 1,
+          room_type: 1,
           accommodates: 1,
           number_of_reviews: 1,
           market: '$address.market',

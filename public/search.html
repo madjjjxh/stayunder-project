@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StayUnder: search stays</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>StayUnder</h1>
+      <p>Compare the <strong>whole stay</strong>, then split it across your group.</p>
+    </div>
+    <nav><a href="index.html">Home</a><a href="search.html" class="active">Search</a><a href="dashboard.html">Group dashboard</a><a href="stats.html">Why it's fast</a></nav>
+  </header>
+
+  <section class="search-intro">
+    <p class="search-eyebrow">YOUR NEXT GROUP GETAWAY</p>
+    <h2>Find a place to land.</h2>
+    <p>Start with the destination. Fine-tune the details when you need them.</p>
+  </section>
+
+  <form id="search" class="search-pill" autocomplete="off">
+    <label class="search-destination">
+      <span>Where to?</span>
+      <div class="city-autocomplete">
+        <input id="city" name="city" placeholder="Type a city or neighborhood" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-suggestions" autocomplete="off">
+        <ul id="city-suggestions" class="city-suggestions" role="listbox" aria-label="Available destinations" hidden></ul>
+      </div>
+    </label>
+    <label class="search-pill-field">
+      <span>Nights</span>
+      <input id="nights" name="nights" type="number" min="1" max="60" value="3">
+    </label>
+    <label class="search-pill-field travelers-field">
+      <span>Travelers</span>
+      <input id="guests" name="guests" type="number" min="1" max="16" value="2">
+    </label>
+
+    <div class="filter-menu" id="filter-menu">
+      <button class="filter-toggle" id="filter-toggle" type="button" aria-expanded="false" aria-controls="filter-popover">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6"/></svg>
+        <span>Filters</span>
+        <span class="filter-count" id="filter-count" hidden></span>
+      </button>
+      <div class="filter-popover" id="filter-popover" aria-hidden="true" inert>
+        <div class="filter-heading">
+          <div><h2>Fine-tune your stay</h2><p>Choose what matters to your group.</p></div>
+          <button id="clear-filters" class="filter-reset" type="button">Reset</button>
+        </div>
+        <div class="filter-options">
+          <label>Room type
+            <select id="roomtype" name="roomtype">
+              <option value="">Any room type</option>
+            </select>
+          </label>
+          <label>Stay budget
+            <span class="filter-input-wrap"><span>$</span><input id="budget" name="budget" type="number" min="0" step="10" placeholder="No limit"></span>
+          </label>
+          <label>Sort stays
+            <select id="sort" name="sort">
+              <option value="total">Lowest total</option>
+              <option value="value">Best value</option>
+              <option value="rating">Top rated</option>
+            </select>
+          </label>
+        </div>
+        <label class="reliable-toggle">
+          <input id="reliable" type="checkbox" checked>
+          <span><strong>Reliable stays</strong><small id="rulehint">Well-rated places with guest reviews</small></span>
+          <span class="toggle-track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </div>
+
+    <button class="search-submit" type="submit">
+      <span>Search stays</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
+  </form>
+
+  <main class="layout">
+    <section>
+      <div class="results-heading">
+        <h2>Stay ideas</h2>
+        <span id="results-count" aria-live="polite">Getting things ready…</span>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="results" class="cards"></div>
+    </section>
+
+    <aside class="trip">
+      <div class="trip-heading">
+        <h2>Group trip</h2>
+        <span><strong id="trip-stay-count">0</strong> saved</span>
+      </div>
+      <div class="trip-tabs" id="trip-tabs" role="tablist" aria-label="Group trip workspace">
+        <button id="trip-plan-tab" type="button" role="tab" aria-selected="true" aria-controls="trip-plan-panel" tabindex="0">Plan</button>
+        <button id="trip-stays-tab" type="button" role="tab" aria-selected="false" aria-controls="trip-stays-panel" tabindex="-1">Shortlist <span id="trip-tab-count">0</span></button>
+      </div>
+      <div class="trip-action-feedback" id="trip-action-feedback" hidden>
+        <p id="trip-action-status" class="trip-action-status" role="status" aria-live="polite"></p>
+        <button id="view-shortlist" class="trip-view-button" type="button" hidden>View shortlist</button>
+      </div>
+      <section id="trip-plan-panel" role="tabpanel" aria-labelledby="trip-plan-tab">
+        <form id="newtrip" class="newtrip">
+          <input id="tripname" placeholder="Trip name, e.g. Porto spring break" maxlength="80">
+          <input id="tripbudget" type="number" min="0" step="10" placeholder="Budget $">
+          <button type="submit">New trip</button>
+        </form>
+        <label class="tripselect">Adding to
+          <select id="tripsel"></select>
+        </label>
+        <div id="tripview"></div>
+      </section>
+      <section id="trip-stays-panel" role="tabpanel" aria-labelledby="trip-stays-tab" hidden>
+        <div id="trip-items"></div>
+      </section>
+      <div id="undo-notice" class="undo-notice" hidden>
+        <span id="undo-message" role="status" aria-live="polite"></span>
+        <button id="undo-action" class="undo-action" type="button">Undo</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
