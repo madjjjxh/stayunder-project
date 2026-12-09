@@ -2,7 +2,7 @@
 
 **Find the cheapest stay by total trip cost, not nightly price.** Search 5,555 real Airbnb listings by city or neighborhood, tell StayUnder how many nights and how many people, and it ranks places by what the whole trip costs (nightly price × nights + cleaning fee), per person. Save the best ones to a trip and watch your budget.
 
-![StayUnder screenshot](screenshot.png)
+![StayUnder: Hong Kong, 5 nights, 2 guests, $500 budget, sorted by best value](screenshot.jpg)
 
 - **Video:** _link added after recording_
 - **User:** a budget traveler (students, backpackers, friends splitting a place)
@@ -13,7 +13,9 @@
 - **All money is in US dollars.** The listings store prices in each city's local currency (HKD, BRL, TRY, AUD, CAD, EUR), so StayUnder converts them with approximate fixed rates (see `rates.js`) before comparing to your budget. Each card also shows the listed local price.
 - **Feature 1, total-cost search:** budget, nights and guests; sort by cheapest total, best value (rating per dollar per person per night) or best rated. All filtering and math run in one MongoDB aggregation.
 - **Feature 2, trip budget list (saves to the database):** create trips, add places, see planned spend, money left and cost per person. Trips live in `team01_trips` (one document per trip, places embedded) and stay after reload. Adding the same place twice is refused by a single atomic update.
-- **Database challenge, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page runs the same search with and without the index and shows documents examined.
+- **Database challenge, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page runs the same search with and without the index and shows documents examined (Porto: 5,555 → 466, same 455 results).
+
+![Why it's fast: 5,555 documents examined without the index, 466 with it](docs/why-its-fast.jpg)
 - **Built with:** an AI coding agent, Node + Express, MongoDB Atlas. Every prompt is in [PROMPTS.md](PROMPTS.md).
 
 ## Run it
