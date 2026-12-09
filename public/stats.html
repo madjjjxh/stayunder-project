@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StayUnder: why it's fast</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>StayUnder</h1>
+      <p>Database challenge: <strong>fast search</strong> with an index.</p>
+    </div>
+    <nav><a href="index.html">Search</a><a href="stats.html" class="active">Why it's fast</a></nav>
+  </header>
+
+  <div class="stats">
+    <p>Every search filters on one city and a nightly price cap. We copied the listings into our own collection and added one index on <code>{ market: 1, price_num: 1 }</code>. Below, MongoDB runs the same search twice with <code>explain("executionStats")</code>: once forced to scan every document (what happened before the index), and once using the index.</p>
+
+    <form id="f">
+      <label>City <input id="city" value="Porto"></label>
+      <label>Nights <input id="nights" type="number" value="3" min="1"></label>
+      <label>Guests <input id="guests" type="number" value="2" min="1"></label>
+      <label>Total budget ($) <input id="budget" type="number" value="300" min="0"></label>
+      <button>Run explain</button>
+    </form>
+
+    <div class="compare">
+      <div class="box bad">
+        <h3>Without index</h3>
+        <p class="big" id="b-docs">…</p><p>documents examined</p>
+        <dl id="b-dl"></dl>
+      </div>
+      <div class="box good">
+        <h3>With index</h3>
+        <p class="big" id="a-docs">…</p><p>documents examined</p>
+        <dl id="a-dl"></dl>
+      </div>
+    </div>
+    <p id="summary"></p>
+    <h3>The filter MongoDB ran</h3>
+    <pre id="filter"></pre>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+    function fill(prefix, s) {
+      $(prefix + '-docs').textContent = s.totalDocsExamined.toLocaleString();
+      $(prefix + '-dl').innerHTML = row('Plan', s.stage) + row('Results returned', s.nReturned) +
+        row('Index keys examined', s.totalKeysExamined) + row('Time', s.executionTimeMillis + ' ms');
+    }
+    async function run(e) {
+      if (e) e.preventDefault();
+      const q = new URLSearchParams({ city: $('city').value, nights: $('nights').value, guests: $('guests').value, budget: $('budget').value });
+      const r = await fetch('/api/explain?' + q);
+      const d = await r.json();
+      if (!r.ok) { $('summary').textContent = d.error; return; }
+      fill('b', d.withoutIndex);
+      fill('a', d.withIndex);
+      const ratio = d.withIndex.totalDocsExamined ? Math.round(d.withoutIndex.totalDocsExamined / d.withIndex.totalDocsExamined) : '∞';
+      $('summary').innerHTML = `Same ${d.withIndex.nReturned} results. Without the index MongoDB read all <b>${d.collectionSize.toLocaleString()}</b> listings; with it, only <b>${d.withIndex.totalDocsExamined}</b> (${ratio}× less work). The index is sorted by city, then price, so MongoDB jumps straight to "${d.query.params.city}" and stops at the price cap.`;
+      $('filter').textContent = JSON.stringify(d.query.filter, null, 2);
+    }
+    $('f').addEventListener('submit', run);
+    run();
+  </script>
+</body>
+</html>

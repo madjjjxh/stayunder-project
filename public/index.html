@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StayUnder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>StayUnder</h1>
+      <p>Cheapest stay by <strong>total trip cost</strong>, not nightly price.</p>
+    </div>
+    <nav><a href="index.html" class="active">Search</a><a href="stats.html">Why it's fast</a></nav>
+  </header>
+
+  <form id="search" class="search" autocomplete="off">
+    <label class="grow">City or neighborhood
+      <input id="city" name="city" list="cities" placeholder="Porto, Barcelona, Kowloon…" value="Porto">
+      <datalist id="cities"></datalist>
+    </label>
+    <label>Nights <input id="nights" name="nights" type="number" min="1" max="60" value="3"></label>
+    <label>Guests <input id="guests" name="guests" type="number" min="1" max="16" value="2"></label>
+    <label>Total budget ($) <input id="budget" name="budget" type="number" min="0" step="10" placeholder="any"></label>
+    <label>Sort by
+      <select id="sort" name="sort">
+        <option value="total">Cheapest total</option>
+        <option value="value">Best value</option>
+        <option value="rating">Best rated</option>
+      </select>
+    </label>
+    <label class="check"><input id="reliable" type="checkbox" checked> Reliable only<span class="hint" id="rulehint"></span></label>
+    <button type="submit">Search</button>
+  </form>
+
+  <main class="layout">
+    <section>
+      <p id="status" class="status"></p>
+      <div id="results" class="cards"></div>
+    </section>
+
+    <aside class="trip">
+      <h2>My trips</h2>
+      <form id="newtrip" class="newtrip">
+        <input id="tripname" placeholder="Trip name, e.g. Porto spring break" maxlength="80">
+        <input id="tripbudget" type="number" min="0" step="10" placeholder="Budget $">
+        <button type="submit">New trip</button>
+      </form>
+      <label class="tripselect">Adding to
+        <select id="tripsel"></select>
+      </label>
+      <div id="tripview"></div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
