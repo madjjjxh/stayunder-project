@@ -144,8 +144,13 @@ $('city-suggestions').addEventListener('pointerdown', e => {
   selectCitySuggestion(option.dataset.city);
 });
 
+// Several searches can be in flight at once (typing, switching trips, clicking Search).
+// Only the newest one may draw results, so a slow older reply never overwrites a newer one.
+let searchSeq = 0;
+
 async function search(e) {
   if (e) e.preventDefault();
+  const mySeq = ++searchSeq;
   hideCitySuggestions();
   setFiltersOpen(false);
   $('search').classList.add('is-searching');
@@ -161,6 +166,7 @@ async function search(e) {
   $('status').textContent = 'Searching…';
   try {
     const { results } = await api('/api/search?' + q);
+    if (mySeq !== searchSeq) return;   // a newer search has started; drop this stale reply
     const n = Number($('nights').value) || 1;
     const order = $('sort').selectedOptions[0].text.toLowerCase();
     $('results-count').textContent = results.length
@@ -171,10 +177,11 @@ async function search(e) {
       : 'No stays match. Try a higher budget, fewer guests, or turn off Reliable stays.';
     $('results').innerHTML = results.map(card).join('');
   } catch (err) {
+    if (mySeq !== searchSeq) return;
     $('results-count').textContent = 'Search unavailable';
     $('status').textContent = 'Error: ' + err.message;
   } finally {
-    $('search').classList.remove('is-searching');
+    if (mySeq === searchSeq) $('search').classList.remove('is-searching');
   }
 }
 
