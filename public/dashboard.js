@@ -71,6 +71,7 @@ function render(data) {
   $('destination-chart').innerHTML = renderBars(data.destinations, 'city');
   $('roomtype-chart').innerHTML = renderBars(data.roomTypes, 'roomType');
   $('recent-trips').innerHTML = renderRecentTrips(data.recentTrips);
+  if (data.pipeline) $('pipeline-json').textContent = JSON.stringify([{ $facet: data.pipeline[0].$facet }], null, 2);
 }
 
 function syncFocusedGrid() {

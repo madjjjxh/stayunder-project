@@ -85,6 +85,22 @@
         <div id="recent-trips"></div>
       </section>
     </div>
+    <section class="dashboard-panel how-panel" aria-labelledby="how-heading">
+      <p class="eyebrow">DATABASE CHALLENGE: A DASHBOARD THE DATABASE COMPUTES</p>
+      <h3 id="how-heading">How MongoDB builds this page</h3>
+      <p class="panel-lead">Every number and bar above comes from <strong>one aggregation pipeline</strong> that MongoDB runs on our <code>team01_trips</code> collection. The server does no adding or averaging in JavaScript; it only sends MongoDB the pipeline and draws what comes back.</p>
+      <ol class="how-steps">
+        <li><code>$facet</code> runs five small pipelines over the same trips in one pass, one per part of the page.</li>
+        <li><code>$unwind: "$items"</code> turns each trip into one row per saved stay, so stays can be counted.</li>
+        <li><code>$group</code> collects those rows by city (<em>Where your group is looking</em>) and by room type (<em>Room types saved</em>), with <code>$sum</code> for the count and <code>$avg</code> for the average stay total.</li>
+        <li><code>$sort</code> and <code>$limit</code> put the most popular choices first; <code>$round</code> rounds the dollars.</li>
+        <li>For <em>Plan budget checks</em>, a <code>$group</code> per trip averages its options and divides by its number of travelers.</li>
+      </ol>
+      <details class="pipeline-details">
+        <summary>Show the exact pipeline MongoDB ran</summary>
+        <pre id="pipeline-json">Loading…</pre>
+      </details>
+    </section>
     <p class="aggregation-note">Team-wide figures are calculated from the saved-trip collection in MongoDB.</p>
   </main>
 

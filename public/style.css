@@ -397,3 +397,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .home-action, .home-action-arrow, .home-showcase, .home-showcase::before, .showcase-rooms > div span, .home-principles div { transition: none; }
   .home-action:hover, .home-action:hover .home-action-arrow, .home-showcase:hover, .home-showcase:hover::before, .home-principles div:hover, .showcase-rooms > div span:hover { transform: none; }
 }
+
+/* "How MongoDB builds this page" panel (dashboard) */
+.how-panel { margin-top: 18px; }
+.how-panel h3 { margin: 0 0 4px; }
+.how-steps { margin: 12px 0 0; padding-left: 20px; color: var(--ink); font-size: 13px; line-height: 1.55; }
+.how-steps li { margin: 4px 0; }
+.how-panel code { font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.pipeline-details { margin-top: 12px; }
+.pipeline-details summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent-deep); }
+.pipeline-details pre { max-height: 360px; overflow: auto; margin: 10px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 11.5px; line-height: 1.45; }
