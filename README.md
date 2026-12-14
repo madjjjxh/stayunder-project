@@ -2,7 +2,7 @@
 
 **Plan a group stay by its full price and each traveler's share.** Search 5,555 real Airbnb listings with destination suggestions from supported listing markets, then narrow by room type, budget, reliability, or sort order before comparing total prices and the equal split per person.
 
-![StayUnder: Hong Kong, 5 nights, 2 guests, $500 budget, sorted by best value](screenshot.jpg)
+![StayUnder search: Porto, 5 nights, 4 travelers, entire homes under $1,500, with the group's saved shortlist](screenshot.jpg)
 
 - **Video:** _link added after recording_
 - **User:** a group planning a trip together.
@@ -14,6 +14,8 @@
 - **Feature 1, room designation and cost split:** filter and label listings by their Airbnb room type; show each stay's total and equal share per traveler.
 - **Feature 2, saved group shortlist:** create trips and save room types and stay totals in `team01_trips` (one document per trip, stays embedded). The trip workspace separates Plan details from the Shortlist tab, which updates as options are added or removed.
 - **Database challenge, dashboard:** `dashboard.html` calls `/api/dashboard`, which runs **one MongoDB aggregation pipeline** on `team01_trips`: `$facet` splits it into five parts; `$unwind` makes one row per saved stay; `$group` with `$sum`/`$avg` counts stays and averages costs by city and by room type; `$sort`/`$limit` rank them. The server does no math in JavaScript. The page's **How MongoDB builds this page** panel explains each stage and shows the exact pipeline that ran.
+
+![Group dashboard: saved options by city and room type, and each plan's budget check](docs/dashboard.jpg)
 - **Additional, fast search:** our own copy `team01_listings` with an index on `{ market: 1, price_num: 1 }`. The **Why it's fast** page still compares documents examined with and without that index.
 
 ![Why it's fast: 5,555 documents examined without the index, 466 with it](docs/why-its-fast.jpg)
