@@ -235,7 +235,8 @@ const asId = s => (ObjectId.isValid(s) ? new ObjectId(s) : null);
 
 app.get('/api/dashboard', async (_req, res) => {
   try {
-    const [data] = await trips().aggregate([
+    // One $facet pipeline: MongoDB runs five small groupings over team01_trips in a single pass.
+    const pipeline = [
       {
         $facet: {
           overview: [
@@ -339,8 +340,10 @@ app.get('/api/dashboard', async (_req, res) => {
           ]
         }
       }
-    ]).toArray();
+    ];
+    const [data] = await trips().aggregate(pipeline).toArray();
     res.json({
+      pipeline,   // sent to the page so the dashboard can show exactly what MongoDB ran
       overview: data?.overview[0] || { groups: 0, travelers: 0 },
       savedStays: data?.savedStays[0] || { count: 0, averageTotal: 0, averagePerPerson: 0 },
       destinations: data?.destinations || [],

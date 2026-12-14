@@ -7,6 +7,7 @@
   "scripts": {
     "check": "node scripts/check.js",
     "setup": "node scripts/setup.js",
+    "demo": "node scripts/demo.js",
     "start": "node server.js"
   },
   "dependencies": {
