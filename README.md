@@ -4,7 +4,7 @@
 
 ![StayUnder search: Porto, 5 nights, 4 travelers, entire homes under $1,500, with the group's saved shortlist](screenshot.jpg)
 
-- **Video:** _link added after recording_
+- **Video:** https://youtu.be/yjrsOF8EnXU
 - **User:** a group planning a trip together.
 - **Our three rules for that group**
   1. Compare the **whole-stay total**: `nightly price × nights + cleaning fee`.
