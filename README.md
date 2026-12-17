@@ -5,6 +5,7 @@
 ![StayUnder search: Porto, 5 nights, 4 travelers, entire homes under $1,500, with the group's saved shortlist](screenshot.jpg)
 
 - **Video:** https://youtu.be/yjrsOF8EnXU
+- Team 1 (`team01`): Benson Vo (data & workload), Andrew Ngantung (relational), Dongjun Ma (NoSQL)
 - **User:** a group planning a trip together.
 - **Our three rules for that group**
   1. Compare the **whole-stay total**: `nightly price × nights + cleaning fee`.
@@ -12,7 +13,7 @@
   3. Show the total and **equal per-person share** using the group's traveler count.
 - **All money is in US dollars.** The listings store prices in each city's local currency (HKD, BRL, TRY, AUD, CAD, EUR), so StayUnder converts them with approximate fixed rates (see `rates.js`) before comparing to your budget. Each card also shows the listed local price.
 - **Feature 1, room designation and cost split:** filter and label listings by their Airbnb room type; show each stay's total and equal share per traveler.
-- **Feature 2, saved group shortlist:** create trips and save room types and stay totals in `team01_trips` (one document per trip, stays embedded). The trip workspace separates Plan details from the Shortlist tab, which updates as options are added or removed.
+- **Feature 2, saved group shortlist:** create trips and save room types and stay totals in `team01_trips` (one document per trip, stays embedded). The trip workspace separates Plan details from the Shortlist tab, which updates as options are added or removed. A stay can't be saved twice: the server adds it with one atomic `updateOne` whose filter requires the listing not to be in the trip yet.
 - **Database challenge, dashboard:** `dashboard.html` calls `/api/dashboard`, which runs **one MongoDB aggregation pipeline** on `team01_trips`: `$facet` splits it into five parts; `$unwind` makes one row per saved stay; `$group` with `$sum`/`$avg` counts stays and averages costs by city and by room type; `$sort`/`$limit` rank them. The server does no math in JavaScript. The page's **How MongoDB builds this page** panel explains each stage and shows the exact pipeline that ran.
 
 ![Group dashboard: saved options by city and room type, and each plan's budget check](docs/dashboard.jpg)
@@ -35,64 +36,4 @@
 
 ## Check a number by hand
 Pick any card. Total = nightly price × nights + cleaning fee. Equal per-person share = total ÷ travelers.
-
----
-
-*Below is the original course starter README.*
-
-# Your app on real data
-
-Build a working web app on 5,500 real Airbnb listings (photos, prices, reviews, neighborhoods).
-You bring the idea. An AI agent writes the code. Everything runs in your browser: nothing to install, no VPN.
-
-## What you turn in
-
-| | Who | Due | What |
-|---|---|---|---|
-| **Check-in: First win** (1 pt) | each student | Tuesday, December 8, 11:59 pm | a screenshot of your page showing real listings |
-| **Milestone 5** (10 pts) | one per team | Wednesday, December 16, 11:59 pm | a 3 to 5 minute video (every member speaks) + your public repository link |
-
-The video shows: the base app (2 pts), your user and two features (3 pts), your database challenge (3 pts), and building with AI: one prompt that worked, one thing the AI got wrong, how you caught it (2 pts). Full rubric on Canvas.
-
-## Step 1 (today, on your own): the base app
-
-You do three things. The AI agent does the rest.
-
-**1. Open it.** Click **[Open in a codespace](https://codespaces.new/billhowe/ship-it-by-noon)**, then **Create codespace**.
-*What's happening:* GitHub starts a computer for you in the cloud and shows it as VS Code in a browser tab. Node, the database driver and Copilot are already installed, so nothing goes on your laptop.
-**You should see:** VS Code in a browser tab, with a box that says "Chat with Copilot". (Close any other pop-ups.) Tip: in that box, set the permissions picker to **Allow all** so the agent doesn't stop to ask before every command.
-
-**2. Ask the agent to set up and build.** Paste this into the Copilot chat box and press Enter:
-
-> Set up this project for me: ask me for the class password and put it in .env, set TEAM to my team (ask me), and run npm run check to make sure you can reach the database. Then look at a few real documents in sample_airbnb.listingsAndReviews and build my first page: a search box for city or neighborhood, showing the matching listings as cards with photo, name, price per night and rating. Start the app and tell me how to open it.
-
-*What's happening:* Copilot works as an agent: it reads the files here, writes new ones and runs commands, following the rules in `AGENTS.md`. The password goes in `.env`, which never goes to GitHub. The app it builds has three parts: a web page, a small server that runs the database queries, and the class MongoDB with 5,500 Airbnb listings.
-**You should see:** the agent asking for the password (it's on the Canvas Course Schedule page), then saying it connected, then new files appearing on the left. Approve what it asks to do.
-
-**3. Open your app.** The agent gives you a link ending in `.app.github.dev`. Open it in a regular browser tab (not VS Code's preview pane). No link? Ask the agent "give me the https link to my app".
-**You should see:** your own search page; search "Porto" and real listings appear. **Screenshot it: that's today's Check-in.**
-
-**Then, on your own:** scout ideas for your team. Pick a user for an app on these listings, write 3 rules for that user in plain English (what counts as "cheap", "popular", "available"?), and ask the agent to build one feature for them.
-
-**Later, as a team:** one person asks the agent "publish this project to a new public repository on my GitHub and add my teammates as collaborators". That repository is your team project and your portfolio piece.
-
-Stuck anywhere? Tell the agent exactly what you see and ask what to do.
-
-## Step 2: pick your user, add two features
-
-Decide who your app is for, then ask the agent for two features that person would want. At least one must **save** something.
-Ideas: a budget traveler (price filters, a saved trip list), a host (compare my price to similar places), a reporter (which neighborhoods have the most listings), a group trip planner (vote on places).
-
-## Step 3: one database challenge
-
-Pick one and show it working:
-- **Fast search.** Add an index that your search uses. Show documents examined before and after (Atlas or `explain()`).
-- **No double booking.** Let users book nights. Two people booking the same night at the same time must not both succeed.
-- **A dashboard.** A chart page fed by an aggregation pipeline the database runs (not a loop in JavaScript).
-
-## Tips
-
-- One feature at a time. When something breaks, paste the error into the chat.
-- When a number looks wrong, ask the agent which query produced it, then check it yourself.
-- Commit and sync often, so teammates get your work and you get theirs. Split work by feature.
-- Replace this README's top with your app's name, a one-line pitch, a screenshot, and your video link. That's your portfolio page.
+Example from the video (Porto, 5 nights, 4 travelers): *Apartamento ao Sol JORVAJOR* is listed at 31 EUR ≈ $34.10/night with no cleaning fee, so $34.10 × 5 = **$170.50** total, ÷ 4 = **$42.62** per person.
